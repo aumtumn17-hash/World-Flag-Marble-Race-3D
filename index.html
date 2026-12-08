@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World Flag Marble Race 3D — 245 Countries</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, #1a2a6c, #2b5876, #4e4376);
+    color: #fff;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  /* UI Overlay Screens */
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none !important;
+    display: none;
+  }
+
+  /* SELECTION SCREEN */
+  #select-screen {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+    padding: 10px 16px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .game-title {
+    font-size: clamp(1.15rem, 2.3vw, 1.85rem);
+    font-weight: 700;
+    color: #ffd166;
+    text-shadow: 0 3px 0 #d97706;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stats-pill-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .stat-pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(250, 204, 21, 0.6);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #fef08a;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  .stat-pill:active {
+    transform: scale(0.95);
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .search-box {
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 2px solid #38bdf8;
+    background: #0f172a;
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.95rem;
+    width: 195px;
+    outline: none;
+  }
+
+  /* SPEAKING INDICATOR BANNER ON FIRST SCREEN */
+  .voice-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.25), rgba(56, 189, 248, 0.4), rgba(14, 165, 233, 0.25));
+    border: 2px solid rgba(56, 189, 248, 0.65);
+    border-radius: 999px;
+    padding: 4px 16px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #e0f2fe;
+    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .voice-banner.speaking {
+    transform: scale(1.04);
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.35), rgba(251, 191, 36, 0.55), rgba(250, 204, 21, 0.35));
+    border-color: #fde047;
+    color: #fef9c3;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+  }
+
+  @keyframes speakerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.22); }
+  }
+
+  .voice-banner.speaking .speaker-icon {
+    display: inline-block;
+    animation: speakerPulse 0.45s infinite ease-in-out;
+  }
+
+  /* MODE, DIFFICULTY & LEVEL SELECTOR STRIP */
+  .setup-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 8px 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .setup-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .setup-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .pill-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .choice-btn {
+    padding: 5px 9px;
+    border-radius: 11px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: rgba(15, 23, 42, 0.65);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .choice-btn.active {
+    background: #fbbf24;
+    color: #0f172a;
+    border-color: #fef08a;
+    box-shadow: 0 3px 0 #b45309;
+  }
+
+  .level-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .level-nav-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    border: 2px solid #38bdf8;
+    background: #0f172a;
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .level-badge-box {
+    flex: 1;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+    padding: 4px 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-align: center;
+    color: #e0f2fe;
+  }
+
+  /* CONTINENT TABS */
+  .continent-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+
+  .tab-btn {
+    padding: 7px 13px;
+    border-radius: 14px;
+    border: none;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.1s, background 0.2s;
+  }
+
+  .tab-btn.active {
+    background: #38bdf8;
+    color: #0f172a;
+    box-shadow: 0 4px 0 #0284c7;
+  }
+
+  .tab-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Selected Racers Dock */
+  .racers-dock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 8px;
+    border-radius: 18px;
+    flex-wrap: wrap;
+  }
+
+  .racer-slot {
+    width: 136px;
+    height: 62px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 3px dashed rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    padding: 5px 9px;
+    gap: 7px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .racer-slot.filled {
+    border-style: solid;
+    border-color: #4ade80;
+    background: rgba(74, 222, 128, 0.2);
+  }
+
+  .racer-slot.player-slot {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.25);
+  }
+
+  .racer-slot.speaking-pulse {
+    transform: scale(1.07);
+    border-color: #fde047;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+  }
+
+  .slot-badge {
+    position: absolute;
+    top: -8px;
+    left: 10px;
+    background: #fbbf24;
+    color: #000;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 8px;
+  }
+
+  .slot-remove-btn {
+    position: absolute;
+    top: -7px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #ef4444;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+
+  .slot-flag {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.5);
+    flex-shrink: 0;
+    background: #0284c7;
+  }
+
+  .slot-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Flag Grid */
+  .flag-grid {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 9px;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 18px;
+  }
+
+  .flag-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    padding: 9px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.14s, background 0.15s, box-shadow 0.15s, border-color 0.15s;
+  }
+
+  .flag-card:hover {
+    background: rgba(255, 255, 255, 0.22);
+    transform: translateY(-2px);
+  }
+
+  .flag-card.selected {
+    background: rgba(56, 189, 248, 0.35);
+    border-color: #38bdf8;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  }
+
+  .flag-card.speaking-card {
+    transform: scale(1.07);
+    background: rgba(250, 204, 21, 0.38);
+    border-color: #fde047;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+    z-index: 2;
+  }
+
+  .card-voice-badge {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    padding: 1px 5px;
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+
+  .flag-card.speaking-card .card-voice-badge {
+    background: #fde047;
+    color: #0f172a;
+    border-color: #fff;
+  }
+
+  .marble-preview {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+    background: #0284c7;
+    box-shadow:
+      inset -8px -8px 14px rgba(0, 0, 0, 0.55),
+      inset 6px 6px 12px rgba(255, 255, 255, 0.65),
+      0 6px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .marble-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .flag-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.15;
+    color: #f8fafc;
+  }
+
+  /* Action Buttons */
+  .bottom-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  .btn-big {
+    padding: 12px 24px;
+    border-radius: 20px;
+    border: none;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.1s;
+  }
+
+  .btn-big:active {
+    transform: translateY(4px);
+  }
+
+  .btn-random {
+    background: #a855f7;
+    color: #fff;
+    box-shadow: 0 5px 0 #7e22ce;
+  }
+
+  .btn-start {
+    background: #22c55e;
+    color: #fff;
+    box-shadow: 0 5px 0 #15803d;
+    font-size: 1.3rem;
+    padding: 12px 34px;
+  }
+
+  /* RACE HUD */
+  #race-hud {
+    justify-content: space-between;
+    padding: 14px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .leaderboard {
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(6px);
+    padding: 9px 13px;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 175px;
+  }
+
+  .lb-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .lb-rank {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .lb-item:first-child .lb-rank {
+    background: #fbbf24;
+    color: #000;
+  }
+
+  .hud-center-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .live-stats-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .live-chip {
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+
+  .progress-track-bar {
+    width: 220px;
+    height: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-track-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
+    transition: width 0.1s linear;
+  }
+
+  .callout-toast {
+    background: rgba(250, 204, 21, 0.95);
+    color: #0f172a;
+    padding: 5px 15px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    transition: transform 0.15s ease;
+  }
+
+  .hud-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .hud-buttons {
+      flex-direction: row;
+    }
+  }
+
+  .btn-hud {
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    padding: 9px 14px;
+    border-radius: 16px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* SIDE / PROXIMITY OPPONENT RADAR GRAPHIC */
+  .radar-wrapper {
+    position: fixed;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .radar-title-pill {
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid #38bdf8;
+    color: #7dd3fc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  }
+
+  #proximity-radar-canvas {
+    width: 144px;
+    height: 224px;
+    border-radius: 24px;
+    border: 3px solid rgba(255, 255, 255, 0.78);
+    background: rgba(15, 23, 42, 0.84);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.25);
+  }
+
+  /* EDGE SIDE-BY-SIDE CALLOUT BANNERS (LEFT & RIGHT OF SCREEN) */
+  .side-alert {
+    position: fixed;
+    top: 52%;
+    transform: translateY(-50%);
+    z-index: 14;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 3px solid #fbbf24;
+    border-radius: 999px;
+    padding: 6px 12px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .side-alert.hidden-alert {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.9);
+  }
+
+  #side-alert-left {
+    left: 14px;
+  }
+
+  #side-alert-right {
+    right: 170px;
+  }
+
+  .side-alert img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+  }
+
+  .side-alert-text {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fef08a;
+    line-height: 1.1;
+  }
+
+  .hud-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .controls-pad {
+    width: 100%;
+    max-width: 840px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 0 6px 6px;
+    pointer-events: auto;
+  }
+
+  .steer-group, .action-group {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .ctrl-btn {
+    width: 78px;
+    height: 78px;
+    border-radius: 26px;
+    border: 4px solid rgba(255, 255, 255, 0.85);
+    color: #fff;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 7px 0 rgba(15, 23, 42, 0.75), 0 10px 20px rgba(0,0,0,0.4);
+    transition: transform 0.07s;
+  }
+
+  .ctrl-btn span.lbl {
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+    margin-top: -2px;
+  }
+
+  .ctrl-btn:active {
+    transform: translateY(5px) scale(0.95);
+    box-shadow: 0 2px 0 rgba(15, 23, 42, 0.75);
+  }
+
+  .btn-steer {
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
+  }
+
+  .btn-jump {
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    width: 86px;
+    height: 86px;
+  }
+
+  .btn-turbo {
+    background: linear-gradient(180deg, #f97316, #ea580c);
+    border-color: #fef08a;
+    width: 146px;
+    height: 86px;
+    border-radius: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .turbo-bar-bg {
+    width: 78%;
+    height: 7px;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+
+  .turbo-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: #fef08a;
+    transition: width 0.08s linear;
+  }
+
+  .countdown-banner {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 6rem;
+    font-weight: 700;
+    color: #fde047;
+    text-shadow: 0 6px 0 #ca8a04, 0 12px 25px rgba(0,0,0,0.6);
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  /* PODIUM OVERLAY */
+  #podium-screen {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    gap: 16px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .winner-crown {
+    font-size: 4rem;
+    animation: bounce 1s infinite alternate;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-14px); }
+  }
+
+  .winner-title {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    color: #fde047;
+    text-shadow: 0 4px 0 #b45309;
+    margin: 0;
+  }
+
+  .podium-cards {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .podium-card {
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 130px;
+  }
+
+  .podium-card.first {
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.25);
+    transform: scale(1.1);
+  }
+
+  /* TROPHY MODAL */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.hidden {
+    display: none;
+  }
+
+  .trophy-box {
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border: 3px solid #fbbf24;
+    border-radius: 28px;
+    max-width: 580px;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+  }
+
+  .trophy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .trophy-item {
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    padding: 10px;
+    opacity: 0.45;
+  }
+
+  .trophy-item.unlocked {
+    opacity: 1;
+    border-color: #fbbf24;
+    background: rgba(251, 191, 36, 0.18);
+  }
+
+  @media (max-width: 640px) {
+    .ctrl-btn { width: 64px; height: 64px; font-size: 1.45rem; border-radius: 20px; }
+    .btn-jump { width: 70px; height: 70px; }
+    .btn-turbo { width: 118px; height: 70px; font-size: 1.35rem; }
+    .racer-slot { width: 112px; height: 56px; }
+    #proximity-radar-canvas { width: 112px; height: 176px; border-radius: 18px; }
+    .radar-wrapper { right: 8px; top: 53%; }
+    #side-alert-right { right: 126px; }
+    #side-alert-left { left: 8px; }
+    .side-alert { padding: 4px 9px; }
+    .side-alert img { width: 24px; height: 24px; }
+    .side-alert-text { font-size: 0.72rem; }
+  }
+</style>
+<!-- Three.js CDN for Real-Time 3D Graphics -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="countdown" class="countdown-banner" style="display:none;">3</div>
+
+<!-- SCREEN 1: 245 COUNTRY SELECTION + MODES, DIFFICULTY & LEVELS -->
+<div id="select-screen" class="screen">
+  <div class="header-bar">
+    <h1 class="game-title">🌍 World Flag Marble Race 3D</h1>
+    <div class="stats-pill-bar">
+      <div class="stat-pill" id="btn-open-trophies" title="View Trophies & Stats">🏆 <span id="stat-trophies">0/6</span></div>
+      <div class="stat-pill">⭐ <span id="stat-stars">0</span></div>
+      <div class="stat-pill">🪙 <span id="stat-coins">0</span></div>
+      <div class="stat-pill">🎯 <span id="stat-score">0</span> pts</div>
+    </div>
+    <div class="controls-row">
+      <input type="text" id="search-input" class="search-box" placeholder="🔍 Search 245 flags...">
+      <span id="count-badge" style="font-weight:600; color:#7dd3fc;">245 Countries</span>
+    </div>
+  </div>
+
+  <!-- LIVE VOICE PRONUNCIATION BANNER FOR KIDS -->
+  <div class="voice-banner" id="voice-banner">
+    <span class="speaker-icon">🔊</span>
+    <span id="voice-banner-text">Tap any flag to hear its English name!</span>
+  </div>
+
+  <!-- GAME MODE, DIFFICULTY & LEVEL SELECTOR -->
+  <div class="setup-strip">
+    <div class="setup-group">
+      <div class="setup-label">🎮 Game Mode</div>
+      <div class="pill-row" id="mode-pills">
+        <button class="choice-btn active" data-mode="classic">🏁 Classic Race</button>
+        <button class="choice-btn" data-mode="obstacle">🔨 Obstacle Challenge</button>
+        <button class="choice-btn" data-mode="stars">⭐ Star Collector</button>
+        <button class="choice-btn" data-mode="timetrial">⏱️ Time Trial</button>
+      </div>
+    </div>
+
+    <div class="setup-group">
+      <div class="setup-label">🎚️ Difficulty</div>
+      <div class="pill-row" id="diff-pills">
+        <button class="choice-btn active" data-diff="easy">🐣 Easy (4 yrs)</button>
+        <button class="choice-btn" data-diff="medium">🚀 Medium</button>
+        <button class="choice-btn" data-diff="hard">🔥 Hard</button>
+      </div>
+    </div>
+
+    <div class="setup-group">
+      <div class="setup-label">🗺️ Level & World Theme (4x Track)</div>
+      <div class="level-select-wrap">
+        <button class="level-nav-btn" id="btn-prev-lvl">◀</button>
+        <div class="level-badge-box" id="level-display">Level 1: Sky Meadow</div>
+        <button class="level-nav-btn" id="btn-next-lvl">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTINENT TABS -->
+  <div class="continent-tabs" id="continent-tabs">
+    <button class="tab-btn active" data-region="All">All (245)</button>
+    <button class="tab-btn" data-region="Asia">Asia</button>
+    <button class="tab-btn" data-region="Europe">Europe</button>
+    <button class="tab-btn" data-region="Americas">Americas</button>
+    <button class="tab-btn" data-region="Africa">Africa</button>
+    <button class="tab-btn" data-region="Oceania">Oceania & Islands</button>
+  </div>
+
+  <!-- 5 Racer Slots -->
+  <div class="racers-dock" id="racers-dock"></div>
+
+  <!-- 245 Flag Grid -->
+  <div class="flag-grid" id="flag-grid"></div>
+
+  <div class="bottom-actions">
+    <button class="btn-big btn-random" id="btn-random">🎲 Random 5</button>
+    <button class="btn-big btn-start" id="btn-start">🏁 START 3D RACE!</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: 3D RACE HUD -->
+<div id="race-hud" class="screen hidden">
+  <div class="hud-top">
+    <div class="leaderboard" id="leaderboard"></div>
+
+    <div class="hud-center-banner">
+      <div class="live-stats-row">
+        <div class="live-chip" id="hud-level-chip">🗺️ Lv.1 Sky Meadow</div>
+        <div class="live-chip" id="hud-score-chip">🎯 0</div>
+        <div class="live-chip" id="hud-collect-chip">⭐ 0 | 🪙 0</div>
+        <div class="live-chip hidden" id="hud-timer-chip">⏱️ 95.0s</div>
+      </div>
+      <div class="progress-track-bar" title="Track Progress">
+        <div class="progress-track-fill" id="progress-track-fill"></div>
+      </div>
+      <div class="callout-toast" id="hud-callout">Steer ◀ ▶, Jump ⬆️, or TAP BOOST ⚡!</div>
+    </div>
+
+    <div class="hud-buttons">
+      <button class="btn-hud" id="btn-cam">🎥 Camera: Follow</button>
+      <button class="btn-hud" id="btn-back">🔙 Flags</button>
+    </div>
+  </div>
+
+  <!-- SIDE-BY-SIDE PROXIMITY CALLOUT BADGES -->
+  <div id="side-alert-left" class="side-alert hidden-alert">
+    <img id="side-alert-left-img" src="" alt="">
+    <div class="side-alert-text" id="side-alert-left-txt">◀ BESIDE YOU!</div>
+  </div>
+
+  <div id="side-alert-right" class="side-alert hidden-alert">
+    <div class="side-alert-text" id="side-alert-right-txt">BESIDE YOU! ▶</div>
+    <img id="side-alert-right-img" src="" alt="">
+  </div>
+
+  <!-- SIDE / PROXIMITY OPPONENT RADAR GRAPHIC -->
+  <div class="radar-wrapper" aria-label="Opponent Radar">
+    <div class="radar-title-pill">📡 RIVAL RADAR</div>
+    <canvas id="proximity-radar-canvas" width="288" height="448"></canvas>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="controls-pad">
+      <div class="steer-group">
+        <button class="ctrl-btn btn-steer" id="btn-left" aria-label="Steer Left">
+          ◀
+          <span class="lbl">LEFT</span>
+        </button>
+        <button class="ctrl-btn btn-steer" id="btn-right" aria-label="Steer Right">
+          ▶
+          <span class="lbl">RIGHT</span>
+        </button>
+      </div>
+
+      <div class="action-group">
+        <button class="ctrl-btn btn-jump" id="btn-jump" aria-label="Jump">
+          ⬆️
+          <span class="lbl">JUMP</span>
+        </button>
+        <button class="ctrl-btn btn-turbo" id="btn-boost" aria-label="Tap Boost">
+          ⚡ BOOST!
+          <span class="lbl">TAP / TURBO</span>
+          <div class="turbo-bar-bg">
+            <div class="turbo-bar-fill" id="turbo-bar-fill"></div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: PODIUM WINNER -->
+<div id="podium-screen" class="screen hidden">
+  <div class="winner-crown">👑</div>
+  <h2 class="winner-title" id="winner-text">Thailand Wins!</h2>
+  <div id="podium-summary" style="font-size:1.15rem; font-weight:600; color:#bae6fd;"></div>
+  <div class="podium-cards" id="podium-cards"></div>
+  <div class="bottom-actions" style="margin-top: 14px;">
+    <button class="btn-big btn-random" id="btn-change-flags">🌍 Pick New Flags</button>
+    <button class="btn-big btn-start" id="btn-race-again">🔄 Race Again!</button>
+    <button class="btn-big btn-start" id="btn-next-level-win" style="background:#38bdf8; color:#0f172a; box-shadow:0 5px 0 #0284c7;">Next Level ➡️</button>
+  </div>
+</div>
+
+<!-- TROPHY & PROGRESS MODAL -->
+<div id="trophy-modal" class="modal-backdrop hidden">
+  <div class="trophy-box">
+    <h2 style="margin:0; color:#fde047; font-size:1.8rem;">🏆 Trophy Room & Progress</h2>
+    <p id="trophy-summary-text" style="margin:6px 0 0; color:#cbd5e1; font-size:0.95rem;"></p>
+    <div class="trophy-grid" id="trophy-grid"></div>
+    <button class="btn-big btn-start" id="btn-close-trophies" style="margin: 8px auto 0; padding: 10px 28px; font-size:1.1rem;">✅ Awesome!</button>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. COMPLETE 245 WORLD COUNTRIES & TERRITORIES DATABASE (ALL 245 ENTRIES)
+// ============================================================================
+const COUNTRIES_245 = [
+  // ASIA (51)
+  {c:"th",n:"Thailand",r:"Asia"},{c:"jp",n:"Japan",r:"Asia"},{c:"kr",n:"South Korea",r:"Asia"},
+  {c:"cn",n:"China",r:"Asia"},{c:"in",n:"India",r:"Asia"},{c:"vn",n:"Vietnam",r:"Asia"},
+  {c:"sg",n:"Singapore",r:"Asia"},{c:"my",n:"Malaysia",r:"Asia"},{c:"id",n:"Indonesia",r:"Asia"},
+  {c:"ph",n:"Philippines",r:"Asia"},{c:"la",n:"Laos",r:"Asia"},{c:"kh",n:"Cambodia",r:"Asia"},
+  {c:"mm",n:"Myanmar",r:"Asia"},{c:"bn",n:"Brunei",r:"Asia"},{c:"tl",n:"Timor-Leste",r:"Asia"},
+  {c:"tw",n:"Taiwan",r:"Asia"},{c:"hk",n:"Hong Kong",r:"Asia"},{c:"mo",n:"Macau",r:"Asia"},
+  {c:"mn",n:"Mongolia",r:"Asia"},{c:"kp",n:"North Korea",r:"Asia"},{c:"np",n:"Nepal",r:"Asia"},
+  {c:"bt",n:"Bhutan",r:"Asia"},{c:"bd",n:"Bangladesh",r:"Asia"},{c:"lk",n:"Sri Lanka",r:"Asia"},
+  {c:"mv",n:"Maldives",r:"Asia"},{c:"pk",n:"Pakistan",r:"Asia"},{c:"af",n:"Afghanistan",r:"Asia"},
+  {c:"kz",n:"Kazakhstan",r:"Asia"},{c:"uz",n:"Uzbekistan",r:"Asia"},{c:"tm",n:"Turkmenistan",r:"Asia"},
+  {c:"kg",n:"Kyrgyzstan",r:"Asia"},{c:"tj",n:"Tajikistan",r:"Asia"},{c:"ir",n:"Iran",r:"Asia"},
+  {c:"iq",n:"Iraq",r:"Asia"},{c:"sa",n:"Saudi Arabia",r:"Asia"},{c:"ae",n:"United Arab Emirates",r:"Asia"},
+  {c:"qa",n:"Qatar",r:"Asia"},{c:"kw",n:"Kuwait",r:"Asia"},{c:"bh",n:"Bahrain",r:"Asia"},
+  {c:"om",n:"Oman",r:"Asia"},{c:"ye",n:"Yemen",r:"Asia"},{c:"jo",n:"Jordan",r:"Asia"},
+  {c:"lb",n:"Lebanon",r:"Asia"},{c:"sy",n:"Syria",r:"Asia"},{c:"il",n:"Israel",r:"Asia"},
+  {c:"ps",n:"Palestine",r:"Asia"},{c:"tr",n:"Turkey",r:"Asia"},{c:"ge",n:"Georgia",r:"Asia"},
+  {c:"am",n:"Armenia",r:"Asia"},{c:"az",n:"Azerbaijan",r:"Asia"},{c:"cy",n:"Cyprus",r:"Asia"},
+
+  // EUROPE (56)
+  {c:"gb",n:"United Kingdom",r:"Europe"},{c:"gb-eng",n:"England",r:"Europe"},{c:"gb-sct",n:"Scotland",r:"Europe"},
+  {c:"gb-wls",n:"Wales",r:"Europe"},{c:"gb-nir",n:"Northern Ireland",r:"Europe"},{c:"fr",n:"France",r:"Europe"},
+  {c:"de",n:"Germany",r:"Europe"},{c:"it",n:"Italy",r:"Europe"},{c:"es",n:"Spain",r:"Europe"},
+  {c:"pt",n:"Portugal",r:"Europe"},{c:"nl",n:"Netherlands",r:"Europe"},{c:"be",n:"Belgium",r:"Europe"},
+  {c:"lu",n:"Luxembourg",r:"Europe"},{c:"ch",n:"Switzerland",r:"Europe"},{c:"at",n:"Austria",r:"Europe"},
+  {c:"ie",n:"Ireland",r:"Europe"},{c:"dk",n:"Denmark",r:"Europe"},{c:"se",n:"Sweden",r:"Europe"},
+  {c:"no",n:"Norway",r:"Europe"},{c:"fi",n:"Finland",r:"Europe"},{c:"is",n:"Iceland",r:"Europe"},
+  {c:"pl",n:"Poland",r:"Europe"},{c:"cz",n:"Czechia",r:"Europe"},{c:"sk",n:"Slovakia",r:"Europe"},
+  {c:"hu",n:"Hungary",r:"Europe"},{c:"ro",n:"Romania",r:"Europe"},{c:"bg",n:"Bulgaria",r:"Europe"},
+  {c:"gr",n:"Greece",r:"Europe"},{c:"hr",n:"Croatia",r:"Europe"},{c:"si",n:"Slovenia",r:"Europe"},
+  {c:"ba",n:"Bosnia & Herzegovina",r:"Europe"},{c:"rs",n:"Serbia",r:"Europe"},{c:"me",n:"Montenegro",r:"Europe"},
+  {c:"mk",n:"North Macedonia",r:"Europe"},{c:"al",n:"Albania",r:"Europe"},{c:"xk",n:"Kosovo",r:"Europe"},
+  {c:"ua",n:"Ukraine",r:"Europe"},{c:"by",n:"Belarus",r:"Europe"},{c:"md",n:"Moldova",r:"Europe"},
+  {c:"ru",n:"Russia",r:"Europe"},{c:"ee",n:"Estonia",r:"Europe"},{c:"lv",n:"Latvia",r:"Europe"},
+  {c:"lt",n:"Lithuania",r:"Europe"},{c:"mt",n:"Malta",r:"Europe"},{c:"mc",n:"Monaco",r:"Europe"},
+  {c:"sm",n:"San Marino",r:"Europe"},{c:"va",n:"Vatican City",r:"Europe"},{c:"ad",n:"Andorra",r:"Europe"},
+  {c:"li",n:"Liechtenstein",r:"Europe"},{c:"fo",n:"Faroe Islands",r:"Europe"},{c:"gi",n:"Gibraltar",r:"Europe"},
+  {c:"im",n:"Isle of Man",r:"Europe"},{c:"je",n:"Jersey",r:"Europe"},{c:"gg",n:"Guernsey",r:"Europe"},
+  {c:"ax",n:"Aland Islands",r:"Europe"},{c:"sj",n:"Svalbard",r:"Europe"},
+
+  // AMERICAS (55)
+  {c:"us",n:"United States",r:"Americas"},{c:"ca",n:"Canada",r:"Americas"},{c:"mx",n:"Mexico",r:"Americas"},
+  {c:"br",n:"Brazil",r:"Americas"},{c:"ar",n:"Argentina",r:"Americas"},{c:"cl",n:"Chile",r:"Americas"},
+  {c:"co",n:"Colombia",r:"Americas"},{c:"pe",n:"Peru",r:"Americas"},{c:"ve",n:"Venezuela",r:"Americas"},
+  {c:"ec",n:"Ecuador",r:"Americas"},{c:"bo",n:"Bolivia",r:"Americas"},{c:"py",n:"Paraguay",r:"Americas"},
+  {c:"uy",n:"Uruguay",r:"Americas"},{c:"gy",n:"Guyana",r:"Americas"},{c:"sr",n:"Suriname",r:"Americas"},
+  {c:"gf",n:"French Guiana",r:"Americas"},{c:"fk",n:"Falkland Islands",r:"Americas"},{c:"gt",n:"Guatemala",r:"Americas"},
+  {c:"bz",n:"Belize",r:"Americas"},{c:"hn",n:"Honduras",r:"Americas"},{c:"sv",n:"El Salvador",r:"Americas"},
+  {c:"ni",n:"Nicaragua",r:"Americas"},{c:"cr",n:"Costa Rica",r:"Americas"},{c:"pa",n:"Panama",r:"Americas"},
+  {c:"cu",n:"Cuba",r:"Americas"},{c:"jm",n:"Jamaica",r:"Americas"},{c:"ht",n:"Haiti",r:"Americas"},
+  {c:"do",n:"Dominican Republic",r:"Americas"},{c:"pr",n:"Puerto Rico",r:"Americas"},{c:"bs",n:"Bahamas",r:"Americas"},
+  {c:"tt",n:"Trinidad and Tobago",r:"Americas"},{c:"bb",n:"Barbados",r:"Americas"},{c:"lc",n:"Saint Lucia",r:"Americas"},
+  {c:"vc",n:"Saint Vincent",r:"Americas"},{c:"gd",n:"Grenada",r:"Americas"},{c:"ag",n:"Antigua and Barbuda",r:"Americas"},
+  {c:"dm",n:"Dominica",r:"Americas"},{c:"kn",n:"Saint Kitts and Nevis",r:"Americas"},{c:"gl",n:"Greenland",r:"Americas"},
+  {c:"bm",n:"Bermuda",r:"Americas"},{c:"ky",n:"Cayman Islands",r:"Americas"},{c:"tc",n:"Turks and Caicos",r:"Americas"},
+  {c:"vg",n:"British Virgin Islands",r:"Americas"},{c:"vi",n:"U.S. Virgin Islands",r:"Americas"},{c:"aw",n:"Aruba",r:"Americas"},
+  {c:"cw",n:"Curacao",r:"Americas"},{c:"sx",n:"Sint Maarten",r:"Americas"},{c:"bq",n:"Caribbean Netherlands",r:"Americas"},
+  {c:"gp",n:"Guadeloupe",r:"Americas"},{c:"mq",n:"Martinique",r:"Americas"},{c:"bl",n:"Saint Barthelemy",r:"Americas"},
+  {c:"mf",n:"Saint Martin",r:"Americas"},{c:"ai",n:"Anguilla",r:"Americas"},{c:"ms",n:"Montserrat",r:"Americas"},
+  {c:"pm",n:"Saint Pierre & Miquelon",r:"Americas"},
+
+  // AFRICA (58)
+  {c:"za",n:"South Africa",r:"Africa"},{c:"eg",n:"Egypt",r:"Africa"},{c:"ng",n:"Nigeria",r:"Africa"},
+  {c:"ke",n:"Kenya",r:"Africa"},{c:"et",n:"Ethiopia",r:"Africa"},{c:"gh",n:"Ghana",r:"Africa"},
+  {c:"ma",n:"Morocco",r:"Africa"},{c:"dz",n:"Algeria",r:"Africa"},{c:"tn",n:"Tunisia",r:"Africa"},
+  {c:"ly",n:"Libya",r:"Africa"},{c:"sd",n:"Sudan",r:"Africa"},{c:"ss",n:"South Sudan",r:"Africa"},
+  {c:"tz",n:"Tanzania",r:"Africa"},{c:"ug",n:"Uganda",r:"Africa"},{c:"rw",n:"Rwanda",r:"Africa"},
+  {c:"bi",n:"Burundi",r:"Africa"},{c:"so",n:"Somalia",r:"Africa"},{c:"dj",n:"Djibouti",r:"Africa"},
+  {c:"er",n:"Eritrea",r:"Africa"},{c:"cm",n:"Cameroon",r:"Africa"},{c:"ci",n:"Cote d'Ivoire",r:"Africa"},
+  {c:"sn",n:"Senegal",r:"Africa"},{c:"ml",n:"Mali",r:"Africa"},{c:"bf",n:"Burkina Faso",r:"Africa"},
+  {c:"ne",n:"Niger",r:"Africa"},{c:"td",n:"Chad",r:"Africa"},{c:"mr",n:"Mauritania",r:"Africa"},
+  {c:"gm",n:"Gambia",r:"Africa"},{c:"gw",n:"Guinea-Bissau",r:"Africa"},{c:"gn",n:"Guinea",r:"Africa"},
+  {c:"sl",n:"Sierra Leone",r:"Africa"},{c:"lr",n:"Liberia",r:"Africa"},{c:"tg",n:"Togo",r:"Africa"},
+  {c:"bj",n:"Benin",r:"Africa"},{c:"cd",n:"DR Congo",r:"Africa"},{c:"cg",n:"Republic of the Congo",r:"Africa"},
+  {c:"ga",n:"Gabon",r:"Africa"},{c:"gq",n:"Equatorial Guinea",r:"Africa"},{c:"cf",n:"Central African Republic",r:"Africa"},
+  {c:"ao",n:"Angola",r:"Africa"},{c:"zm",n:"Zambia",r:"Africa"},{c:"zw",n:"Zimbabwe",r:"Africa"},
+  {c:"mw",n:"Malawi",r:"Africa"},{c:"mz",n:"Mozambique",r:"Africa"},{c:"na",n:"Namibia",r:"Africa"},
+  {c:"bw",n:"Botswana",r:"Africa"},{c:"ls",n:"Lesotho",r:"Africa"},{c:"sz",n:"Eswatini",r:"Africa"},
+  {c:"mg",n:"Madagascar",r:"Africa"},{c:"mu",n:"Mauritius",r:"Africa"},{c:"sc",n:"Seychelles",r:"Africa"},
+  {c:"km",n:"Comoros",r:"Africa"},{c:"cv",n:"Cape Verde",r:"Africa"},{c:"st",n:"Sao Tome and Principe",r:"Africa"},
+  {c:"re",n:"Reunion",r:"Africa"},{c:"yt",n:"Mayotte",r:"Africa"},{c:"eh",n:"Western Sahara",r:"Africa"},
+  {c:"sh",n:"Saint Helena",r:"Africa"},
+
+  // OCEANIA & ISLAND TERRITORIES (25 -> Exact Total 245!)
+  {c:"au",n:"Australia",r:"Oceania"},{c:"nz",n:"New Zealand",r:"Oceania"},{c:"fj",n:"Fiji",r:"Oceania"},
+  {c:"pg",n:"Papua New Guinea",r:"Oceania"},{c:"sb",n:"Solomon Islands",r:"Oceania"},{c:"vu",n:"Vanuatu",r:"Oceania"},
+  {c:"ws",n:"Samoa",r:"Oceania"},{c:"to",n:"Tonga",r:"Oceania"},{c:"ki",n:"Kiribati",r:"Oceania"},
+  {c:"fm",n:"Micronesia",r:"Oceania"},{c:"mh",n:"Marshall Islands",r:"Oceania"},{c:"pw",n:"Palau",r:"Oceania"},
+  {c:"nr",n:"Nauru",r:"Oceania"},{c:"tv",n:"Tuvalu",r:"Oceania"},{c:"nc",n:"New Caledonia",r:"Oceania"},
+  {c:"pf",n:"French Polynesia",r:"Oceania"},{c:"gu",n:"Guam",r:"Oceania"},{c:"as",n:"American Samoa",r:"Oceania"},
+  {c:"mp",n:"Northern Mariana Islands",r:"Oceania"},{c:"ck",n:"Cook Islands",r:"Oceania"},{c:"nu",n:"Niue",r:"Oceania"},
+  {c:"tk",n:"Tokelau",r:"Oceania"},{c:"wf",n:"Wallis and Futuna",r:"Oceania"},{c:"pn",n:"Pitcairn Islands",r:"Oceania"},
+  {c:"nf",n:"Norfolk Island",r:"Oceania"}
+];
+
+// ============================================================================
+// 2. AUDIO & RELIABLE KID-FRIENDLY ENGLISH SPEECH ENGINE
+// ============================================================================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let cachedEnglishVoice = null;
+let voiceBannerTimeout = null;
+let speakingCountryCode = null;
+let speakingSlotIndex = -1;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, type = 'sine', duration = 0.15, vol = 0.15) {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+function playBoostSound() {
+  playTone(440, 'triangle', 0.12, 0.2);
+  setTimeout(() => playTone(660, 'triangle', 0.18, 0.2), 60);
+}
+
+function playJumpSound() {
+  playTone(360, 'sine', 0.08, 0.18);
+  setTimeout(() => playTone(560, 'sine', 0.14, 0.18), 55);
+}
+
+function playWinFanfare() {
+  const notes = [523.25, 659.25, 783.99, 1046.50];
+  notes.forEach((n, i) => {
+    setTimeout(() => playTone(n, 'triangle', 0.35, 0.22), i * 120);
+  });
+}
+
+function playCoinSound() {
+  playTone(987.77, 'sine', 0.08, 0.18);
+  setTimeout(() => playTone(1318.51, 'sine', 0.16, 0.18), 65);
+}
+
+function playBonkSound() {
+  playTone(150, 'sawtooth', 0.22, 0.22);
+}
+
+function refreshEnglishVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return null;
+  cachedEnglishVoice =
+    voices.find(v => v.lang === 'en-US' && (v.name.includes('Google US English') || v.name.includes('Samantha') || v.name.includes('Natural') || v.name.includes('Female'))) ||
+    voices.find(v => v.lang.startsWith('en-US')) ||
+    voices.find(v => v.lang.startsWith('en')) ||
+    voices[0];
+  return cachedEnglishVoice;
+}
+
+if ('speechSynthesis' in window) {
+  refreshEnglishVoice();
+  window.speechSynthesis.onvoiceschanged = refreshEnglishVoice;
+}
+
+function showVoiceBanner(text) {
+  const banner = document.getElementById('voice-banner');
+  const label = document.getElementById('voice-banner-text');
+  if (!banner || !label) return;
+  label.textContent = `Saying: "${text}"`;
+  banner.classList.add('speaking');
+  if (voiceBannerTimeout) clearTimeout(voiceBannerTimeout);
+  voiceBannerTimeout = setTimeout(() => {
+    banner.classList.remove('speaking');
+    label.textContent = 'Tap any flag to hear its English name!';
+  }, 1500);
+}
+
+function speakEnglish(text, highlightCode = null, highlightSlot = -1) {
+  if (highlightCode || highlightSlot >= 0) {
+    showVoiceBanner(text);
+  }
+  if (highlightCode) {
+    speakingCountryCode = highlightCode;
+    document.querySelectorAll('.flag-card').forEach(el => {
+      el.classList.toggle('speaking-card', el.dataset.code === highlightCode);
+    });
+    setTimeout(() => {
+      if (speakingCountryCode === highlightCode) {
+        speakingCountryCode = null;
+        document.querySelectorAll('.flag-card.speaking-card').forEach(el => el.classList.remove('speaking-card'));
+      }
+    }, 1300);
+  }
+  if (highlightSlot >= 0) {
+    speakingSlotIndex = highlightSlot;
+    document.querySelectorAll('.racer-slot').forEach((el, idx) => {
+      el.classList.toggle('speaking-pulse', idx === highlightSlot);
+    });
+    setTimeout(() => {
+      if (speakingSlotIndex === highlightSlot) {
+        speakingSlotIndex = -1;
+        document.querySelectorAll('.racer-slot.speaking-pulse').forEach(el => el.classList.remove('speaking-pulse'));
+      }
+    }, 1300);
+  }
+
+  if (!('speechSynthesis' in window)) return;
+  try {
+    // Resume & cancel queued speech so Chrome/Safari/iPad speak immediately on tap
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 0.90; // Clear, gentle pace for a 4-year-old
+    utter.pitch = 1.15;
+    utter.volume = 1.0;
+
+    const voice = cachedEnglishVoice || refreshEnglishVoice();
+    if (voice) utter.voice = voice;
+
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+// ============================================================================
+// 3. PERSISTENT SCORE, STARS, COINS, LEVELS & TROPHIES (localStorage)
+// ============================================================================
+const STORAGE_KEY = 'wfmr3d_complete_save_v2';
+
+let saveData = {
+  totalScore: 0,
+  totalStars: 0,
+  totalCoins: 0,
+  unlockedLevel: 1,
+  winsCount: 0,
+  boostsUsed: 0,
+  obstaclesDodged: 0,
+  trophies: []
+};
+
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      saveData = { ...saveData, ...JSON.parse(raw) };
+    }
+  } catch (e) {}
+}
+
+function persistSaveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+  updateStatsHeaderUI();
+}
+
+const TROPHY_DEFS = [
+  { id: 'first_victory', icon: '🥇', title: 'First Victory', desc: 'Win your 1st 3D race!' },
+  { id: 'star_hunter', icon: '⭐', title: 'Star Hunter', desc: 'Collect 15 Stars!' },
+  { id: 'speed_demon', icon: '⚡', title: 'Speed Demon', desc: 'Use Turbo Boost 20 times!' },
+  { id: 'obstacle_master', icon: '🛡️', title: 'Obstacle Master', desc: 'Clear 15 3D Obstacles!' },
+  { id: 'world_explorer', icon: '🌍', title: 'World Explorer', desc: 'Unlock Level 5!' },
+  { id: 'grand_champion', icon: '👑', title: 'Grand Champion', desc: 'Reach 5,000 Total Points!' }
+];
+
+function checkAndUnlockTrophies() {
+  const unlock = (id) => {
+    if (!saveData.trophies.includes(id)) saveData.trophies.push(id);
+  };
+  if (saveData.winsCount >= 1) unlock('first_victory');
+  if (saveData.totalStars >= 15) unlock('star_hunter');
+  if (saveData.boostsUsed >= 20) unlock('speed_demon');
+  if (saveData.obstaclesDodged >= 15) unlock('obstacle_master');
+  if (saveData.unlockedLevel >= 5) unlock('world_explorer');
+  if (saveData.totalScore >= 5000) unlock('grand_champion');
+}
+
+function updateStatsHeaderUI() {
+  document.getElementById('stat-trophies').textContent = `${saveData.trophies.length}/${TROPHY_DEFS.length}`;
+  document.getElementById('stat-stars').textContent = saveData.totalStars;
+  document.getElementById('stat-coins').textContent = saveData.totalCoins;
+  document.getElementById('stat-score').textContent = saveData.totalScore;
+}
+
+const WORLD_THEMES = [
+  { name: 'Sky Meadow', sky: 0x60a5fa, fog: 0x93c5fd, ground: 0x4ade80, trackA: '#e0f2fe', trackB: '#bae6fd', curb: '#ef4444', pillar: 0xf59e0b, propColor: 0x16a34a },
+  { name: 'Ice Glacier', sky: 0x38bdf8, fog: 0xe0f2fe, ground: 0xf0f9ff, trackA: '#cffafe', trackB: '#a5f3fc', curb: '#0284c7', pillar: 0x0ea5e9, propColor: 0x7dd3fc },
+  { name: 'Lava Volcano', sky: 0x450a0a, fog: 0x7f1d1d, ground: 0x991b1b, trackA: '#fed7aa', trackB: '#fdba74', curb: '#dc2626', pillar: 0xea580c, propColor: 0xf97316 },
+  { name: 'Candy Rainbow', sky: 0xf472b6, fog: 0xfbcfe8, ground: 0xf9a8d4, trackA: '#fef08a', trackB: '#fbcfe8', curb: '#a855f7', pillar: 0xec4899, propColor: 0xc084fc },
+  { name: 'Space Galaxy', sky: 0x090d16, fog: 0x1e1b4b, ground: 0x1e1b4b, trackA: '#c7d2fe', trackB: '#a5b4fc', curb: '#6366f1', pillar: 0x8b5cf6, propColor: 0x38bdf8 }
+];
+
+let selectedMode = 'classic'; // classic | obstacle | stars | timetrial
+let selectedDifficulty = 'easy'; // easy | medium | hard
+let selectedLevel = 1;
+const TRACK_LENGTH_MULTIPLIER = 4; // Every level's track is 4x longer!
+
+function getLevelConfig(lvl) {
+  const theme = WORLD_THEMES[(lvl - 1) % WORLD_THEMES.length];
+  const baseLength = 380 + (lvl - 1) * 42;
+  return {
+    level: lvl,
+    theme,
+    length: baseLength * TRACK_LENGTH_MULTIPLIER,
+    hills: (5 + Math.min(6, Math.floor(lvl / 2))) * TRACK_LENGTH_MULTIPLIER,
+    curves: (3 + Math.min(4, lvl * 0.4)) * TRACK_LENGTH_MULTIPLIER,
+    obstacleCount: Math.min(18, 4 + lvl * 2) * TRACK_LENGTH_MULTIPLIER,
+    collectibleCount: (16 + lvl * 3) * TRACK_LENGTH_MULTIPLIER
+  };
+}
+
+function updateLevelDisplay() {
+  const cfg = getLevelConfig(selectedLevel);
+  const lockIcon = selectedLevel > saveData.unlockedLevel ? '🔒 ' : '';
+  document.getElementById('level-display').textContent = `${lockIcon}Level ${selectedLevel}: ${cfg.theme.name}`;
+}
+
+document.querySelectorAll('#mode-pills .choice-btn').forEach(btn => {
+  btn.onclick = () => {
+    initAudio();
+    playTone(520, 'sine', 0.1);
+    document.querySelectorAll('#mode-pills .choice-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedMode = btn.dataset.mode;
+    const names = {
+      classic: 'Classic Race',
+      obstacle: 'Obstacle Challenge',
+      stars: 'Star Collector',
+      timetrial: 'Time Trial'
+    };
+    speakEnglish(names[selectedMode]);
+  };
+});
+
+document.querySelectorAll('#diff-pills .choice-btn').forEach(btn => {
+  btn.onclick = () => {
+    initAudio();
+    playTone(560, 'sine', 0.1);
+    document.querySelectorAll('#diff-pills .choice-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedDifficulty = btn.dataset.diff;
+    speakEnglish(`${selectedDifficulty} mode`);
+  };
+});
+
+document.getElementById('btn-prev-lvl').onclick = () => {
+  initAudio();
+  playTone(420, 'sine', 0.1);
+  selectedLevel = Math.max(1, selectedLevel - 1);
+  updateLevelDisplay();
+  rebuildTrackForLevel();
+};
+
+document.getElementById('btn-next-lvl').onclick = () => {
+  initAudio();
+  playTone(620, 'sine', 0.1);
+  selectedLevel = Math.min(10, selectedLevel + 1);
+  updateLevelDisplay();
+  rebuildTrackForLevel();
+};
+
+document.getElementById('btn-open-trophies').onclick = () => {
+  initAudio();
+  playTone(660, 'triangle', 0.15);
+  document.getElementById('trophy-summary-text').textContent =
+    `Total Score: ${saveData.totalScore} pts | Stars: ${saveData.totalStars} | Coins: ${saveData.totalCoins} | Unlocked Level: ${saveData.unlockedLevel}/10`;
+  const grid = document.getElementById('trophy-grid');
+  grid.innerHTML = TROPHY_DEFS.map(t => {
+    const isUnlocked = saveData.trophies.includes(t.id);
+    return `
+      <div class="trophy-item ${isUnlocked ? 'unlocked' : ''}">
+        <div style="font-size:2rem;">${isUnlocked ? t.icon : '🔒'}</div>
+        <div style="font-weight:700; color:#fde047; font-size:0.95rem;">${t.title}</div>
+        <div style="font-size:0.78rem; color:#cbd5e1;">${t.desc}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('trophy-modal').classList.remove('hidden');
+};
+
+document.getElementById('btn-close-trophies').onclick = () => {
+  document.getElementById('trophy-modal').classList.add('hidden');
+};
+
+// ============================================================================
+// 4. SELECTION UI LOGIC (ALL 245 COUNTRIES + ENGLISH VOICE ON TAP)
+// ============================================================================
+let selectedCountries = [
+  COUNTRIES_245[0],   // Thailand (Slot 0: ⭐ YOU)
+  COUNTRIES_245[1],   // Japan
+  COUNTRIES_245[51],  // United Kingdom
+  COUNTRIES_245[107], // United States
+  COUNTRIES_245[110]  // Brazil
+];
+
+let currentRegion = 'All';
+let searchQuery = '';
+const flagImageCache = new Map();
+
+function getFlagUrl(code) {
+  return `https://flagcdn.com/w160/${code.toLowerCase()}.png`;
+}
+
+function getFlagFallbackUri(code) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" fill="#0284c7"/><text x="80" y="95" font-family="sans-serif" font-size="44" font-weight="bold" fill="#ffffff" text-anchor="middle">${code.toUpperCase()}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function getCachedFlagImage(code) {
+  const key = code.toLowerCase();
+  if (flagImageCache.has(key)) return flagImageCache.get(key);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = getFlagUrl(key);
+  flagImageCache.set(key, img);
+  return img;
+}
+
+function renderDock() {
+  const dock = document.getElementById('racers-dock');
+  dock.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const country = selectedCountries[i];
+    const slot = document.createElement('div');
+    slot.className = `racer-slot ${country ? 'filled' : ''} ${i === 0 ? 'player-slot' : ''} ${speakingSlotIndex === i ? 'speaking-pulse' : ''}`;
+    if (country) {
+      slot.innerHTML = `
+        <span class="slot-badge">${i === 0 ? '⭐ YOU' : 'Racer ' + (i + 1)}</span>
+        <button type="button" class="slot-remove-btn" title="Remove ${country.n}" aria-label="Remove ${country.n}">✕</button>
+        <img class="slot-flag" src="${getFlagUrl(country.c)}" alt="${country.n}" onerror="this.onerror=null;this.src='${getFlagFallbackUri(country.c)}'">
+        <div class="slot-name">${country.n}</div>
+      `;
+      // Tapping the marble slot speaks its English country name clearly!
+      slot.onclick = () => {
+        initAudio();
+        playTone(620, 'sine', 0.12);
+        speakEnglish(i === 0 ? `${country.n}!` : country.n, country.c, i);
+      };
+      // Tapping the small red X button removes it from the slot
+      const removeBtn = slot.querySelector('.slot-remove-btn');
+      removeBtn.onclick = (e) => {
+        e.stopPropagation();
+        initAudio();
+        playTone(320, 'sine', 0.1);
+        selectedCountries.splice(i, 1);
+        renderDock();
+        renderGrid();
+      };
+    } else {
+      slot.innerHTML = `
+        <span class="slot-badge">${i === 0 ? '⭐ YOU' : 'Slot ' + (i + 1)}</span>
+        <div class="slot-name" style="opacity:0.6; width:100%; text-align:center;">+ Tap Flag</div>
+      `;
+    }
+    dock.appendChild(slot);
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById('flag-grid');
+  grid.innerHTML = '';
+
+  const filtered = COUNTRIES_245.filter(item => {
+    const matchRegion = currentRegion === 'All' || item.r === currentRegion;
+    const matchSearch = item.n.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchRegion && matchSearch;
+  });
+
+  document.getElementById('count-badge').textContent = `${filtered.length} Countries`;
+
+  filtered.forEach(item => {
+    const isSelected = selectedCountries.some(s => s.c === item.c);
+    const card = document.createElement('div');
+    card.dataset.code = item.c;
+    card.className = `flag-card ${isSelected ? 'selected' : ''} ${speakingCountryCode === item.c ? 'speaking-card' : ''}`;
+    card.innerHTML = `
+      <span class="card-voice-badge">🔊</span>
+      <div class="marble-preview">
+        <img src="${getFlagUrl(item.c)}" loading="lazy" alt="${item.n}" onerror="this.onerror=null;this.src='${getFlagFallbackUri(item.c)}'">
+      </div>
+      <div class="flag-label">${item.n}</div>
+    `;
+    card.onclick = () => {
+      initAudio();
+      playTone(580, 'sine', 0.12);
+
+      const idx = selectedCountries.findIndex(s => s.c === item.c);
+      let activeSlot = -1;
+      if (idx > -1) {
+        // Already selected: speak its name & highlight its slot!
+        activeSlot = idx;
+      } else {
+        if (selectedCountries.length >= 5) {
+          selectedCountries.shift();
+        }
+        selectedCountries.push(item);
+        activeSlot = selectedCountries.length - 1;
+      }
+      renderDock();
+      renderGrid();
+      speakEnglish(item.n, item.c, activeSlot);
+    };
+    grid.appendChild(card);
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRegion = btn.dataset.region;
+    renderGrid();
+  };
+});
+
+document.getElementById('search-input').oninput = (e) => {
+  searchQuery = e.target.value;
+  renderGrid();
+};
+
+document.getElementById('btn-random').onclick = () => {
+  initAudio();
+  playTone(620, 'triangle', 0.15);
+  const shuffled = [...COUNTRIES_245].sort(() => 0.5 - Math.random());
+  selectedCountries = shuffled.slice(0, 5);
+  renderDock();
+  renderGrid();
+  speakEnglish(`${selectedCountries[0].n} is your marble!`, selectedCountries[0].c, 0);
+};
+
+// ============================================================================
+// 5. SIDE / PROXIMITY OPPONENT RADAR GRAPHIC (2D OVERLAY DURING RACE)
+// ============================================================================
+const radarCanvas = document.getElementById('proximity-radar-canvas');
+const radarCtx = radarCanvas.getContext('2d');
+
+function drawProximityRadar() {
+  if (!radarCtx || marbles.length === 0) return;
+  const w = radarCanvas.width;
+  const h = radarCanvas.height;
+  radarCtx.clearRect(0, 0, w, h);
+
+  const player = marbles.find(m => m.isPlayer) || marbles[0];
+  if (!player) return;
+
+  // Background track lanes inside radar
+  const padX = 24;
+  const padY = 26;
+  const trackW = w - padX * 2;
+  const trackH = h - padY * 2;
+  const centerY = h * 0.52;
+
+  // Soft track surface
+  radarCtx.fillStyle = 'rgba(30, 41, 59, 0.92)';
+  radarCtx.beginPath();
+  radarCtx.roundRect(padX - 6, padY - 6, trackW + 12, trackH + 12, 24);
+  radarCtx.fill();
+
+  // 5 vertical lane guide lines
+  for (let lane = 0; lane < 5; lane++) {
+    const lx = padX + (lane / 4) * trackW;
+    radarCtx.strokeStyle = lane === player.laneIdx ? 'rgba(250, 204, 21, 0.55)' : 'rgba(148, 163, 184, 0.25)';
+    radarCtx.lineWidth = lane === player.laneIdx ? 4 : 2;
+    radarCtx.setLineDash([8, 8]);
+    radarCtx.beginPath();
+    radarCtx.moveTo(lx, padY);
+    radarCtx.lineTo(lx, padY + trackH);
+    radarCtx.stroke();
+  }
+  radarCtx.setLineDash([]);
+
+  // Horizontal "SIDE-BY-SIDE ZONE" band across player's center line
+  radarCtx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+  radarCtx.fillRect(padX - 4, centerY - 34, trackW + 8, 68);
+
+  radarCtx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+  radarCtx.lineWidth = 2;
+  radarCtx.beginPath();
+  radarCtx.moveTo(padX - 4, centerY);
+  radarCtx.lineTo(padX + trackW + 4, centerY);
+  radarCtx.stroke();
+
+  // Top & bottom directional labels ("AHEAD ▲" / "BEHIND ▼")
+  radarCtx.fillStyle = '#7dd3fc';
+  radarCtx.font = 'bold 17px Fredoka, sans-serif';
+  radarCtx.textAlign = 'center';
+  radarCtx.fillText('▲ AHEAD', w / 2, 20);
+  radarCtx.fillStyle = '#cbd5e1';
+  radarCtx.fillText('▼ BEHIND', w / 2, h - 8);
+
+  // Track closest left & right side-by-side rivals for edge callouts
+  let closestLeftRival = null;
+  let closestRightRival = null;
+  let minLeftDist = Infinity;
+  let minRightDist = Infinity;
+
+  // Draw all 4 rival marbles relative to player
+  marbles.forEach(m => {
+    if (m.isPlayer) return;
+
+    // World distance difference in meters (positive = rival is ahead, negative = behind)
+    const distMeters = (m.u - player.u) * trackLength;
+    const clampedMeters = Math.max(-45, Math.min(45, distMeters));
+    const ry = centerY - (clampedMeters / 45) * (trackH * 0.44);
+
+    // Lateral lane position mapped smoothly across the 5 lanes
+    const normLat = (m.lateralX - laneOffsets[0]) / (laneOffsets[4] - laneOffsets[0]);
+    const rx = padX + Math.max(0, Math.min(1, normLat)) * trackW;
+
+    const isSideBySide = Math.abs(distMeters) <= 9.5;
+    const isClampedEdge = Math.abs(distMeters) > 45;
+    const radius = isSideBySide ? 24 : 20;
+
+    // Check side-by-side edge callouts
+    if (Math.abs(distMeters) <= 13) {
+      if (m.lateralX < player.lateralX - 0.4 && Math.abs(distMeters) < minLeftDist) {
+        minLeftDist = Math.abs(distMeters);
+        closestLeftRival = { m, distMeters };
+      } else if (m.lateralX > player.lateralX + 0.4 && Math.abs(distMeters) < minRightDist) {
+        minRightDist = Math.abs(distMeters);
+        closestRightRival = { m, distMeters };
+      }
+    }
+
+    // Connector line from player to rival when close
+    if (Math.abs(distMeters) < 28) {
+      const playerNormLat = (player.lateralX - laneOffsets[0]) / (laneOffsets[4] - laneOffsets[0]);
+      const px = padX + Math.max(0, Math.min(1, playerNormLat)) * trackW;
+      radarCtx.strokeStyle = isSideBySide ? 'rgba(249, 115, 22, 0.85)' : 'rgba(56, 189, 248, 0.4)';
+      radarCtx.lineWidth = isSideBySide ? 3.5 : 2;
+      radarCtx.beginPath();
+      radarCtx.moveTo(px, centerY);
+      radarCtx.lineTo(rx, ry);
+      radarCtx.stroke();
+    }
+
+    // Glow ring if rival is right beside the player!
+    if (isSideBySide) {
+      radarCtx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+      radarCtx.beginPath();
+      radarCtx.arc(rx, ry, radius + 7, 0, Math.PI * 2);
+      radarCtx.fill();
+    }
+
+    // Draw circular flag icon
+    radarCtx.save();
+    radarCtx.beginPath();
+    radarCtx.arc(rx, ry, radius, 0, Math.PI * 2);
+    radarCtx.clip();
+
+    const flagImg = getCachedFlagImage(m.country.c);
+    if (flagImg && flagImg.complete && flagImg.naturalWidth > 0) {
+      radarCtx.drawImage(flagImg, rx - radius, ry - radius, radius * 2, radius * 2);
+    } else {
+      radarCtx.fillStyle = '#38bdf8';
+      radarCtx.fillRect(rx - radius, ry - radius, radius * 2, radius * 2);
+      radarCtx.fillStyle = '#fff';
+      radarCtx.font = 'bold 14px sans-serif';
+      radarCtx.textAlign = 'center';
+      radarCtx.textBaseline = 'middle';
+      radarCtx.fillText(m.country.c.toUpperCase(), rx, ry);
+    }
+    radarCtx.restore();
+
+    // Crisp rim around rival marble
+    radarCtx.strokeStyle = isSideBySide ? '#fb923c' : '#ffffff';
+    radarCtx.lineWidth = isSideBySide ? 3.5 : 2.5;
+    radarCtx.beginPath();
+    radarCtx.arc(rx, ry, radius, 0, Math.PI * 2);
+    radarCtx.stroke();
+
+    // Distance pill badge below rival marble
+    const roundedM = Math.round(distMeters);
+    const distLabel = isSideBySide
+      ? 'BESIDE!'
+      : (roundedM > 0 ? `+${roundedM}m` : `${roundedM}m`);
+    radarCtx.fillStyle = isSideBySide ? '#ea580c' : 'rgba(15, 23, 42, 0.9)';
+    radarCtx.beginPath();
+    radarCtx.roundRect(rx - 30, ry + radius - 4, 60, 18, 9);
+    radarCtx.fill();
+
+    radarCtx.fillStyle = isSideBySide ? '#fef08a' : '#e2e8f0';
+    radarCtx.font = 'bold 12px Fredoka, sans-serif';
+    radarCtx.textAlign = 'center';
+    radarCtx.textBaseline = 'middle';
+    radarCtx.fillText(isClampedEdge ? (roundedM > 0 ? '▲ FAR' : '▼ FAR') : distLabel, rx, ry + radius + 5);
+  });
+
+  // Draw Player Marble at center line with golden crown ring
+  const playerNormLat = (player.lateralX - laneOffsets[0]) / (laneOffsets[4] - laneOffsets[0]);
+  const px = padX + Math.max(0, Math.min(1, playerNormLat)) * trackW;
+  const pRad = 25;
+
+  radarCtx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+  radarCtx.beginPath();
+  radarCtx.arc(px, centerY, pRad + 8, 0, Math.PI * 2);
+  radarCtx.fill();
+
+  radarCtx.save();
+  radarCtx.beginPath();
+  radarCtx.arc(px, centerY, pRad, 0, Math.PI * 2);
+  radarCtx.clip();
+  const pImg = getCachedFlagImage(player.country.c);
+  if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+    radarCtx.drawImage(pImg, px - pRad, centerY - pRad, pRad * 2, pRad * 2);
+  } else {
+    radarCtx.fillStyle = '#facc15';
+    radarCtx.fillRect(px - pRad, centerY - pRad, pRad * 2, pRad * 2);
+  }
+  radarCtx.restore();
+
+  radarCtx.strokeStyle = '#facc15';
+  radarCtx.lineWidth = 4;
+  radarCtx.beginPath();
+  radarCtx.arc(px, centerY, pRad, 0, Math.PI * 2);
+  radarCtx.stroke();
+
+  // "YOU" tag on radar
+  radarCtx.fillStyle = '#facc15';
+  radarCtx.beginPath();
+  radarCtx.roundRect(px - 24, centerY - pRad - 14, 48, 17, 8);
+  radarCtx.fill();
+  radarCtx.fillStyle = '#0f172a';
+  radarCtx.font = 'bold 12px Fredoka, sans-serif';
+  radarCtx.textAlign = 'center';
+  radarCtx.textBaseline = 'middle';
+  radarCtx.fillText('⭐ YOU', px, centerY - pRad - 5);
+
+  // Update Left/Right Screen-Edge Side-by-Side Callout Badges
+  const leftAlert = document.getElementById('side-alert-left');
+  const rightAlert = document.getElementById('side-alert-right');
+
+  if (closestLeftRival && raceState === 'RACING') {
+    leftAlert.classList.remove('hidden-alert');
+    const imgEl = document.getElementById('side-alert-left-img');
+    const url = getFlagUrl(closestLeftRival.m.country.c);
+    if (imgEl.dataset.code !== closestLeftRival.m.country.c) {
+      imgEl.dataset.code = closestLeftRival.m.country.c;
+      imgEl.src = url;
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = getFlagFallbackUri(closestLeftRival.m.country.c); };
+    }
+    document.getElementById('side-alert-left-txt').textContent = `◀ ${closestLeftRival.m.country.n}`;
+  } else {
+    leftAlert.classList.add('hidden-alert');
+  }
+
+  if (closestRightRival && raceState === 'RACING') {
+    rightAlert.classList.remove('hidden-alert');
+    const imgEl = document.getElementById('side-alert-right-img');
+    const url = getFlagUrl(closestRightRival.m.country.c);
+    if (imgEl.dataset.code !== closestRightRival.m.country.c) {
+      imgEl.dataset.code = closestRightRival.m.country.c;
+      imgEl.src = url;
+      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = getFlagFallbackUri(closestRightRival.m.country.c); };
+    }
+    document.getElementById('side-alert-right-txt').textContent = `${closestRightRival.m.country.n} ▶`;
+  } else {
+    rightAlert.classList.add('hidden-alert');
+  }
+}
+
+// ============================================================================
+// 6. REAL-TIME 3D TRACK (4X LENGTH), OBSTACLES, COLLECTIBLES & GLOSSY MARBLES
+// ============================================================================
+let scene, camera, renderer;
+let trackGroup;
+let trackCurve, trackLength = 1520;
+let marbles = [];
+let trackDecorations = [];
+let dynamicObstacles = [];
+let collectibles = [];
+let speedRings = [];
+let raceState = 'IDLE'; // IDLE, COUNTDOWN, RACING, FINISHED
+let finishOrder = [];
+let cameraMode = 0; // 0: Follow, 1: Side Action, 2: Sky View
+const laneOffsets = [-3.6, -1.8, 0, 1.8, 3.6];
+const MARBLE_RADIUS = 0.68;
+
+// Run-specific stats
+let runScore = 0;
+let runStars = 0;
+let runCoins = 0;
+let runObstaclesCleared = 0;
+let turboEnergy = 100;
+let timeTrialRemaining = 95;
+let calloutTimeout = null;
+
+function showHudCallout(msg) {
+  const el = document.getElementById('hud-callout');
+  el.textContent = msg;
+  el.style.transform = 'scale(1.08)';
+  if (calloutTimeout) clearTimeout(calloutTimeout);
+  calloutTimeout = setTimeout(() => {
+    el.style.transform = 'scale(1)';
+  }, 220);
+}
+
+function init3D() {
+  const container = document.getElementById('canvas-container');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x60a5fa);
+  scene.fog = new THREE.FogExp2(0x93c5fd, 0.0032);
+
+  camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 3600);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  // Realistic 3-Point Lighting
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b82f6, 0.85);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+  dirLight.position.set(40, 90, 50);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  dirLight.shadow.camera.near = 10;
+  dirLight.shadow.camera.far = 450;
+  const d = 140;
+  dirLight.shadow.camera.left = -d;
+  dirLight.shadow.camera.right = d;
+  dirLight.shadow.camera.top = d;
+  dirLight.shadow.camera.bottom = -d;
+  scene.add(dirLight);
+
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+  rimLight.position.set(-50, 40, -120);
+  scene.add(rimLight);
+
+  trackGroup = new THREE.Group();
+  scene.add(trackGroup);
+
+  rebuildTrackForLevel();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function rebuildTrackForLevel() {
+  if (!trackGroup) return;
+  while (trackGroup.children.length > 0) {
+    trackGroup.remove(trackGroup.children[0]);
+  }
+  trackDecorations = [];
+  dynamicObstacles = [];
+  collectibles = [];
+  speedRings = [];
+
+  const cfg = getLevelConfig(selectedLevel);
+  trackLength = cfg.length;
+
+  scene.background = new THREE.Color(cfg.theme.sky);
+  scene.fog = new THREE.FogExp2(cfg.theme.fog, 0.0028);
+
+  buildRealisticTrack(cfg);
+}
+
+// Create curved 3D U-Channel Track (4x length, 1120+ mesh segments, 4 metallic lane rails, 20 boost pads, 3D scenery, obstacles & collectibles)
+function buildRealisticTrack(cfg) {
+  const points = [];
+  const segments = 70 * TRACK_LENGTH_MULTIPLIER;
+  const slopeDrop = (45 + (cfg.level - 1) * 5) * TRACK_LENGTH_MULTIPLIER;
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const z = -t * trackLength;
+    const y = slopeDrop * (1 - t) + Math.sin(t * Math.PI * cfg.hills) * 3.6;
+    const x = Math.sin(t * Math.PI * cfg.curves) * (15 + Math.min(10, cfg.level * 1.1));
+    points.push(new THREE.Vector3(x, y, z));
+  }
+  trackCurve = new THREE.CatmullRomCurve3(points);
+
+  const trackSteps = 280 * TRACK_LENGTH_MULTIPLIER;
+  const halfWidth = 4.8;
+  const wallHeight = 1.35;
+
+  const profile = [
+    new THREE.Vector2(-halfWidth - 0.5, wallHeight),
+    new THREE.Vector2(-halfWidth, wallHeight),
+    new THREE.Vector2(-halfWidth, 0),
+    new THREE.Vector2(halfWidth, 0),
+    new THREE.Vector2(halfWidth, wallHeight),
+    new THREE.Vector2(halfWidth + 0.5, wallHeight),
+    new THREE.Vector2(halfWidth + 0.5, -0.5),
+    new THREE.Vector2(-halfWidth - 0.5, -0.5)
+  ];
+
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  for (let i = 0; i <= trackSteps; i++) {
+    const u = i / trackSteps;
+    const pt = trackCurve.getPointAt(u);
+    const tangent = trackCurve.getTangentAt(u).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+    for (let j = 0; j < profile.length; j++) {
+      const p = profile[j];
+      const v = pt.clone()
+        .addScaledVector(right, p.x)
+        .addScaledVector(normal, p.y);
+      positions.push(v.x, v.y, v.z);
+      uvs.push(j / profile.length, u * 45 * TRACK_LENGTH_MULTIPLIER);
+    }
+  }
+
+  const ringLen = profile.length;
+  for (let i = 0; i < trackSteps; i++) {
+    for (let j = 0; j < ringLen; j++) {
+      const nextJ = (j + 1) % ringLen;
+      const a = i * ringLen + j;
+      const b = (i + 1) * ringLen + j;
+      const c = (i + 1) * ringLen + nextJ;
+      const d = i * ringLen + nextJ;
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const trackGeo = new THREE.BufferGeometry();
+  trackGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  trackGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  trackGeo.setIndex(indices);
+  trackGeo.computeVertexNormals();
+
+  const trackTex = createTrackTexture(cfg.theme);
+  const trackMat = new THREE.MeshStandardMaterial({
+    map: trackTex,
+    roughness: 0.25,
+    metalness: 0.1
+  });
+
+  const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+  trackMesh.receiveShadow = true;
+  trackGroup.add(trackMesh);
+
+  // 4 Metallic Lane Divider Rails separating 5 lanes along the entire 4x track
+  const railOffsets = [-2.7, -0.9, 0.9, 2.7];
+  const railSegments = 120 * TRACK_LENGTH_MULTIPLIER;
+  railOffsets.forEach(rx => {
+    const railPts = [];
+    for (let i = 0; i <= railSegments; i++) {
+      const u = i / railSegments;
+      const pt = trackCurve.getPointAt(u);
+      const tangent = trackCurve.getTangentAt(u).normalize();
+      const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+      const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+      railPts.push(pt.clone().addScaledVector(right, rx).addScaledVector(normal, 0.16));
+    }
+    const railCurve = new THREE.CatmullRomCurve3(railPts);
+    const railGeo = new THREE.TubeGeometry(railCurve, railSegments, 0.11, 8, false);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.2 });
+    const railMesh = new THREE.Mesh(railGeo, railMat);
+    railMesh.receiveShadow = true;
+    trackGroup.add(railMesh);
+  });
+
+  // Support Pillars & Scenic Landmarks along the 4x track
+  const pillarCount = 18 * TRACK_LENGTH_MULTIPLIER;
+  const propGeo = new THREE.ConeGeometry(2.4, 6.5, 7);
+  const propMat = new THREE.MeshStandardMaterial({ color: cfg.theme.propColor, roughness: 0.7 });
+
+  for (let i = 0; i <= pillarCount; i++) {
+    const u = i / pillarCount;
+    const pt = trackCurve.getPointAt(u);
+    const pillarH = pt.y + 25;
+    const pillarGeo = new THREE.CylinderGeometry(0.55, 0.75, pillarH, 12);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: cfg.theme.pillar, roughness: 0.4 });
+    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+    pillar.position.set(pt.x, pt.y - pillarH / 2 - 0.4, pt.z);
+    pillar.receiveShadow = true;
+    trackGroup.add(pillar);
+
+    if (i % 2 === 0) {
+      const side = (i % 4 === 0) ? 1 : -1;
+      const prop = new THREE.Mesh(propGeo, propMat);
+      prop.position.set(pt.x + side * (13 + (i % 5) * 2), -14.8, pt.z);
+      trackGroup.add(prop);
+    }
+  }
+
+  // Ground Plane sized for the 4x track
+  const groundGeo = new THREE.PlaneGeometry(5200, 5200);
+  const groundMat = new THREE.MeshStandardMaterial({ color: cfg.theme.ground, roughness: 0.9 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -18;
+  ground.position.z = -trackLength * 0.5;
+  ground.receiveShadow = true;
+  trackGroup.add(ground);
+
+  // 20 Glowing Yellow Speed Boost Pads distributed across the 4x track
+  const boostCount = 5 * TRACK_LENGTH_MULTIPLIER;
+  for (let b = 0; b < boostCount; b++) {
+    const u = 0.05 + (b / boostCount) * 0.88;
+    const pt = trackCurve.getPointAt(u);
+    const tangent = trackCurve.getTangentAt(u).normalize();
+    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+    const padGeo = new THREE.BoxGeometry(9.2, 0.12, 2.4);
+    const padMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.65
+    });
+    const pad = new THREE.Mesh(padGeo, padMat);
+    pad.position.copy(pt).addScaledVector(normal, 0.08);
+    pad.lookAt(pt.clone().add(tangent));
+    trackGroup.add(pad);
+    trackDecorations.push({ u, type: 'boost' });
+  }
+
+  // 3D OBSTACLES (Jump Barriers, Swinging Pendulum Hammers, Spinning Blades)
+  const obsCount = selectedMode === 'obstacle' ? cfg.obstacleCount + 24 : cfg.obstacleCount;
+  for (let i = 0; i < obsCount; i++) {
+    const u = 0.04 + (i / obsCount) * 0.90;
+    const pt = trackCurve.getPointAt(u);
+    const tangent = trackCurve.getTangentAt(u).normalize();
+    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+    const typeIdx = i % 3;
+    const targetLane = (i * 2) % 5;
+
+    if (typeIdx === 0) {
+      const barGroup = new THREE.Group();
+      const barPos = pt.clone().addScaledVector(right, laneOffsets[targetLane]).addScaledVector(normal, 0.55);
+      barGroup.position.copy(barPos);
+      barGroup.lookAt(barPos.clone().add(tangent));
+
+      const barGeo = new THREE.BoxGeometry(1.55, 0.9, 0.45);
+      const barMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+      const barMesh = new THREE.Mesh(barGeo, barMat);
+      barMesh.castShadow = true;
+      barGroup.add(barMesh);
+      trackGroup.add(barGroup);
+
+      dynamicObstacles.push({
+        type: 'barrier',
+        u,
+        laneIdx: targetLane,
+        mesh: barGroup,
+        phase: i * 1.1,
+        passedByPlayer: false
+      });
+    } else if (typeIdx === 1) {
+      const pivotGroup = new THREE.Group();
+      const pivotPos = pt.clone().addScaledVector(normal, 4.6);
+      pivotGroup.position.copy(pivotPos);
+      pivotGroup.lookAt(pivotPos.clone().add(tangent));
+
+      const armGeo = new THREE.CylinderGeometry(0.14, 0.14, 3.8, 8);
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 });
+      const arm = new THREE.Mesh(armGeo, armMat);
+      arm.position.y = -1.9;
+
+      const headGeo = new THREE.CylinderGeometry(0.65, 0.65, 1.5, 14);
+      headGeo.rotateZ(Math.PI / 2);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.35 });
+      const head = new THREE.Mesh(headGeo, headMat);
+      head.position.y = -3.7;
+      head.castShadow = true;
+
+      pivotGroup.add(arm, head);
+      trackGroup.add(pivotGroup);
+
+      dynamicObstacles.push({
+        type: 'hammer',
+        u,
+        mesh: pivotGroup,
+        phase: i * 1.7,
+        passedByPlayer: false
+      });
+    } else {
+      const spinGroup = new THREE.Group();
+      const spinPos = pt.clone().addScaledVector(right, laneOffsets[targetLane]).addScaledVector(normal, 0.6);
+      spinGroup.position.copy(spinPos);
+      spinGroup.lookAt(spinPos.clone().add(tangent));
+
+      const bladeGeo = new THREE.BoxGeometry(2.6, 0.75, 0.35);
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.3 });
+      const blade = new THREE.Mesh(bladeGeo, bladeMat);
+      blade.castShadow = true;
+      spinGroup.add(blade);
+      trackGroup.add(spinGroup);
+
+      dynamicObstacles.push({
+        type: 'spinner',
+        u,
+        laneIdx: targetLane,
+        mesh: blade,
+        phase: i * 0.9,
+        passedByPlayer: false
+      });
+    }
+  }
+
+  // COLLECTIBLE 3D GOLDEN STARS & COINS
+  const totalItems = selectedMode === 'stars' ? cfg.collectibleCount + 56 : cfg.collectibleCount;
+  const starGeo = new THREE.OctahedronGeometry(0.55, 0);
+  const starMat = new THREE.MeshStandardMaterial({
+    color: 0xfde047,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.65,
+    roughness: 0.15
+  });
+
+  const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.16, 16);
+  coinGeo.rotateX(Math.PI / 2);
+  const coinMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    metalness: 0.75,
+    roughness: 0.2,
+    emissive: 0xca8a04,
+    emissiveIntensity: 0.3
+  });
+
+  for (let i = 0; i < totalItems; i++) {
+    const u = 0.03 + (i / totalItems) * 0.91;
+    const laneIdx = (i * 3 + 1) % 5;
+    const isStar = selectedMode === 'stars' ? (i % 2 === 0) : (i % 4 === 0);
+    const isHigh = (i % 5 === 2);
+
+    const pt = trackCurve.getPointAt(u);
+    const tangent = trackCurve.getTangentAt(u).normalize();
+    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+    const mesh = new THREE.Mesh(isStar ? starGeo : coinGeo, isStar ? starMat : coinMat);
+    const heightOffset = isHigh ? 2.15 : 0.85;
+    mesh.position.copy(pt)
+      .addScaledVector(right, laneOffsets[laneIdx])
+      .addScaledVector(normal, heightOffset);
+    mesh.castShadow = true;
+    trackGroup.add(mesh);
+
+    collectibles.push({
+      u,
+      laneIdx,
+      isStar,
+      isHigh,
+      mesh,
+      collected: false
+    });
+  }
+
+  // TIME TRIAL GLOWING SPEED RINGS (+4.0s bonus time each)
+  if (selectedMode === 'timetrial') {
+    const ringGeo = new THREE.TorusGeometry(2.1, 0.18, 12, 28);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.75
+    });
+    const ringTotal = 8 * TRACK_LENGTH_MULTIPLIER;
+    for (let i = 0; i < ringTotal; i++) {
+      const u = 0.04 + (i / ringTotal) * 0.90;
+      const laneIdx = (i * 2 + 2) % 5;
+      const pt = trackCurve.getPointAt(u);
+      const tangent = trackCurve.getTangentAt(u).normalize();
+      const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+      const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.position.copy(pt)
+        .addScaledVector(right, laneOffsets[laneIdx])
+        .addScaledVector(normal, 1.8);
+      ringMesh.lookAt(ringMesh.position.clone().add(tangent));
+      trackGroup.add(ringMesh);
+      speedRings.push({ u, laneIdx, mesh: ringMesh, passed: false });
+    }
+  }
+
+  // Finish Line Arch & Checkered Banner at u = 0.96
+  const finPt = trackCurve.getPointAt(0.96);
+  const finTan = trackCurve.getTangentAt(0.96).normalize();
+  const archGroup = new THREE.Group();
+  archGroup.position.copy(finPt);
+  archGroup.lookAt(finPt.clone().add(finTan));
+
+  const postGeo = new THREE.CylinderGeometry(0.35, 0.35, 6.5, 12);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
+  const leftPost = new THREE.Mesh(postGeo, postMat);
+  leftPost.position.set(-4.9, 3.2, 0);
+  leftPost.castShadow = true;
+  const rightPost = new THREE.Mesh(postGeo, postMat);
+  rightPost.position.set(4.9, 3.2, 0);
+  rightPost.castShadow = true;
+
+  const bannerGeo = new THREE.BoxGeometry(10.4, 1.4, 0.4);
+  const bannerMat = new THREE.MeshStandardMaterial({ map: createCheckerTexture() });
+  const banner = new THREE.Mesh(bannerGeo, bannerMat);
+  banner.position.set(0, 6.2, 0);
+  banner.castShadow = true;
+
+  archGroup.add(leftPost, rightPost, banner);
+  trackGroup.add(archGroup);
+}
+
+function createTrackTexture(theme) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = theme ? theme.trackA : '#e0f2fe';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = theme ? theme.trackB : '#bae6fd';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = theme ? theme.curb : '#ef4444';
+  ctx.fillRect(0, 0, 28, 128);
+  ctx.fillRect(228, 0, 28, 128);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 128, 28, 128);
+  ctx.fillRect(228, 128, 28, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createCheckerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  const size = 16;
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 16; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#111827' : '#ffffff';
+      ctx.fillRect(x * size, y * size, size, size);
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+// Create High-Gloss 3D Spherical Marble with Country Flag Texture
+function createFlagMarbleTexture(country, callback) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(0, 0, 512, 256);
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, 256, 256);
+    ctx.drawImage(img, 256, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(canvas);
+    callback(tex);
+  };
+  img.onerror = () => {
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText(country.c.toUpperCase(), 80, 145);
+    callback(new THREE.CanvasTexture(canvas));
+  };
+  img.src = getFlagUrl(country.c);
+}
+
+function spawnMarbles() {
+  marbles.forEach(m => scene.remove(m.group));
+  marbles = [];
+  finishOrder = [];
+
+  while (selectedCountries.length < 5) {
+    const rand = COUNTRIES_245[Math.floor(Math.random() * COUNTRIES_245.length)];
+    if (!selectedCountries.some(s => s.c === rand.c)) selectedCountries.push(rand);
+  }
+
+  selectedCountries.forEach((country, idx) => {
+    // Pre-warm radar flag image cache
+    getCachedFlagImage(country.c);
+
+    const group = new THREE.Group();
+    const geo = new THREE.SphereGeometry(MARBLE_RADIUS, 32, 32);
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.12,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08
+    });
+
+    createFlagMarbleTexture(country, (tex) => {
+      mat.map = tex;
+      mat.needsUpdate = true;
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    group.add(mesh);
+
+    let haloRing = null;
+    if (idx === 0) {
+      const ringGeo = new THREE.TorusGeometry(0.45, 0.08, 12, 24);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xeab308,
+        emissiveIntensity: 0.55
+      });
+      haloRing = new THREE.Mesh(ringGeo, ringMat);
+      haloRing.rotation.x = Math.PI / 2;
+      haloRing.position.y = 1.05;
+      group.add(haloRing);
+    }
+
+    scene.add(group);
+
+    marbles.push({
+      country,
+      laneIdx: idx,
+      lateralX: laneOffsets[idx],
+      isPlayer: idx === 0,
+      group,
+      mesh,
+      haloRing,
+      u: 0.004,
+      speed: 0,
+      baseSpeed: (0.068 + Math.random() * 0.008) / TRACK_LENGTH_MULTIPLIER,
+      boostTimer: 0,
+      stunTimer: 0,
+      hopHeight: 0,
+      hopVel: 0,
+      finished: false,
+      finishTime: 0
+    });
+  });
+
+  updateMarbleTransforms(0);
+}
+
+function updateMarbleTransforms(dt) {
+  marbles.forEach(m => {
+    const uClamped = Math.min(m.u, 0.995);
+    const pt = trackCurve.getPointAt(uClamped);
+    const tangent = trackCurve.getTangentAt(uClamped).normalize();
+    const right = new THREE.Vector3().crossVectors(tangent, new THREE.Vector3(0, 1, 0)).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+    const targetLat = laneOffsets[m.laneIdx];
+    m.lateralX += (targetLat - m.lateralX) * Math.min(1, dt * 14 || 1);
+
+    const pos = pt.clone()
+      .addScaledVector(right, m.lateralX)
+      .addScaledVector(normal, MARBLE_RADIUS + m.hopHeight);
+
+    m.group.position.copy(pos);
+
+    if (dt > 0) {
+      const distMoved = m.speed * trackLength * dt;
+      m.mesh.rotation.x -= distMoved / MARBLE_RADIUS;
+      if (m.haloRing) {
+        m.haloRing.rotation.z += dt * 3;
+      }
+    }
+  });
+}
+
+// ============================================================================
+// 7. RACE GAMEPLAY LOOP & KID-FRIENDLY CONTROLS
+// ============================================================================
+let countdownInterval = null;
+
+function startRace() {
+  initAudio();
+  if (countdownInterval) clearInterval(countdownInterval);
+
+  rebuildTrackForLevel();
+
+  runScore = 0;
+  runStars = 0;
+  runCoins = 0;
+  runObstaclesCleared = 0;
+  turboEnergy = 100;
+  timeTrialRemaining = selectedDifficulty === 'easy' ? 95 : (selectedDifficulty === 'medium' ? 80 : 68);
+
+  const cfg = getLevelConfig(selectedLevel);
+  document.getElementById('hud-level-chip').textContent = `🗺️ Lv.${selectedLevel} ${cfg.theme.name}`;
+  const timerChip = document.getElementById('hud-timer-chip');
+  if (selectedMode === 'timetrial') {
+    timerChip.classList.remove('hidden');
+    timerChip.textContent = `⏱️ ${timeTrialRemaining.toFixed(1)}s`;
+  } else {
+    timerChip.classList.add('hidden');
+  }
+  updateLiveHudChips();
+
+  document.getElementById('select-screen').classList.add('hidden');
+  document.getElementById('podium-screen').classList.add('hidden');
+  document.getElementById('race-hud').classList.remove('hidden');
+
+  spawnMarbles();
+  updateLeaderboard();
+  drawProximityRadar();
+  raceState = 'COUNTDOWN';
+
+  const cdEl = document.getElementById('countdown');
+  cdEl.style.display = 'block';
+  let count = 3;
+  cdEl.textContent = count;
+  playTone(440, 'sine', 0.2);
+  speakEnglish('Ready! 3');
+
+  countdownInterval = setInterval(() => {
+    count--;
+    if (count > 0) {
+      cdEl.textContent = count;
+      playTone(440, 'sine', 0.2);
+      speakEnglish(String(count));
+    } else if (count === 0) {
+      cdEl.textContent = 'GO!';
+      playTone(880, 'triangle', 0.35);
+      speakEnglish(`Go ${selectedCountries[0].n}!`);
+      raceState = 'RACING';
+      showHudCallout('GO! Steer ◀ ▶, Jump ⬆️, or TAP BOOST ⚡!');
+    } else {
+      cdEl.style.display = 'none';
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }, 850);
+}
+
+function updateLiveHudChips() {
+  document.getElementById('hud-score-chip').textContent = `🎯 ${runScore}`;
+  document.getElementById('hud-collect-chip').textContent = `⭐ ${runStars} | 🪙 ${runCoins}`;
+  document.getElementById('turbo-bar-fill').style.width = `${Math.round(turboEnergy)}%`;
+  const player = marbles.find(m => m.isPlayer);
+  if (player) {
+    const pct = Math.min(100, Math.max(0, Math.round((player.u / 0.96) * 100)));
+    document.getElementById('progress-track-fill').style.width = `${pct}%`;
+  }
+}
+
+function steerPlayer(dir) {
+  if (raceState !== 'RACING') return;
+  const player = marbles.find(m => m.isPlayer);
+  if (!player || player.finished) return;
+  const nextLane = Math.max(0, Math.min(4, player.laneIdx + dir));
+  if (nextLane !== player.laneIdx) {
+    player.laneIdx = nextLane;
+    playTone(dir < 0 ? 480 : 540, 'sine', 0.08, 0.14);
+  }
+}
+
+function triggerPlayerJump() {
+  if (raceState !== 'RACING') return;
+  const player = marbles.find(m => m.isPlayer);
+  if (!player || player.finished) return;
+  if (player.hopHeight <= 0.08) {
+    player.hopVel = 6.4;
+    playJumpSound();
+  }
+}
+
+function triggerPlayerBoost() {
+  if (raceState !== 'RACING') return;
+  const player = marbles.find(m => m.isPlayer);
+  if (!player || player.finished) return;
+  if (turboEnergy < 15) {
+    showHudCallout('⚡ Recharging Boost...');
+    return;
+  }
+
+  turboEnergy = Math.max(0, turboEnergy - 22);
+  saveData.boostsUsed += 1;
+  updateLiveHudChips();
+  playBoostSound();
+  player.boostTimer = 0.9;
+  if (player.hopHeight <= 0.05) {
+    player.hopVel = 4.2;
+  }
+  showHudCallout('⚡ SUPER BOOST!');
+}
+
+document.getElementById('btn-start').onclick = startRace;
+document.getElementById('btn-race-again').onclick = startRace;
+document.getElementById('btn-left').onclick = () => steerPlayer(-1);
+document.getElementById('btn-right').onclick = () => steerPlayer(1);
+document.getElementById('btn-jump').onclick = triggerPlayerJump;
+document.getElementById('btn-boost').onclick = triggerPlayerBoost;
+
+document.getElementById('btn-next-level-win').onclick = () => {
+  selectedLevel = Math.min(10, Math.min(saveData.unlockedLevel, selectedLevel + 1));
+  updateLevelDisplay();
+  startRace();
+};
+
+// Tap anywhere on 3D canvas during race to boost!
+document.getElementById('canvas-container').addEventListener('pointerdown', () => {
+  if (raceState === 'RACING') triggerPlayerBoost();
+});
+
+// Full keyboard support (ArrowLeft/A, ArrowRight/D, ArrowUp/W/Space, Shift/Enter)
+window.addEventListener('keydown', (e) => {
+  if (raceState !== 'RACING') return;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') steerPlayer(-1);
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') steerPlayer(1);
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+    e.preventDefault();
+    triggerPlayerJump();
+  }
+  if (e.key === 'Shift' || e.key === 'Enter') {
+    e.preventDefault();
+    triggerPlayerBoost();
+  }
+});
+
+document.getElementById('btn-back').onclick = () => {
+  if (countdownInterval) clearInterval(countdownInterval);
+  document.getElementById('countdown').style.display = 'none';
+  raceState = 'IDLE';
+  document.getElementById('race-hud').classList.add('hidden');
+  document.getElementById('select-screen').classList.remove('hidden');
+  updateLevelDisplay();
+};
+
+document.getElementById('btn-change-flags').onclick = () => {
+  raceState = 'IDLE';
+  document.getElementById('podium-screen').classList.add('hidden');
+  document.getElementById('select-screen').classList.remove('hidden');
+  updateLevelDisplay();
+};
+
+document.getElementById('btn-cam').onclick = () => {
+  cameraMode = (cameraMode + 1) % 3;
+  const labels = ['Follow', 'Side Action', 'Sky View'];
+  document.getElementById('btn-cam').textContent = `🎥 Camera: ${labels[cameraMode]}`;
+};
+
+function updateLeaderboard() {
+  const sorted = [...marbles].sort((a, b) => {
+    if (a.finished && b.finished) return a.finishTime - b.finishTime;
+    if (a.finished) return -1;
+    if (b.finished) return 1;
+    return b.u - a.u;
+  });
+
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = sorted.map((m, idx) => `
+    <div class="lb-item">
+      <div class="lb-rank">${idx + 1}</div>
+      <img src="${getFlagUrl(m.country.c)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null;this.src='${getFlagFallbackUri(m.country.c)}'">
+      <span style="color:${m.isPlayer ? '#fde047' : '#fff'}">${m.country.n}</span>
+    </div>
+  `).join('');
+}
+
+function showPodium(timeExpired = false) {
+  if (raceState === 'FINISHED') return;
+  raceState = 'FINISHED';
+  playWinFanfare();
+
+  const remaining = marbles.filter(m => !m.finished).sort((a, b) => b.u - a.u);
+  const fullRanking = [...finishOrder, ...remaining];
+  const playerRank = fullRanking.findIndex(m => m.isPlayer) + 1;
+  const winner = fullRanking[0];
+
+  const rankBonus = playerRank === 1 ? 500 : (playerRank === 2 ? 250 : 100);
+  const diffMult = selectedDifficulty === 'hard' ? 1.5 : (selectedDifficulty === 'medium' ? 1.25 : 1);
+  const finalRunPoints = Math.round((runScore + rankBonus) * diffMult);
+
+  saveData.totalScore += finalRunPoints;
+  saveData.totalStars += runStars;
+  saveData.totalCoins += runCoins;
+  saveData.obstaclesDodged += runObstaclesCleared;
+  if (playerRank === 1 && !timeExpired) {
+    saveData.winsCount += 1;
+    if (selectedLevel >= saveData.unlockedLevel && saveData.unlockedLevel < 10) {
+      saveData.unlockedLevel = selectedLevel + 1;
+    }
+  }
+  checkAndUnlockTrophies();
+  persistSaveData();
+  updateLevelDisplay();
+
+  if (timeExpired) {
+    speakEnglish('Time is up! Great try!');
+    document.getElementById('winner-text').textContent = `Time's Up! Good Try!`;
+  } else {
+    speakEnglish(`Hooray! ${winner.country.n} wins!`);
+    document.getElementById('winner-text').textContent = `${winner.country.n} Wins!`;
+  }
+
+  document.getElementById('podium-summary').textContent =
+    `+${finalRunPoints} Points  |  ⭐ ${runStars} Stars  |  🪙 ${runCoins} Coins  |  Place: #${playerRank}`;
+
+  document.getElementById('race-hud').classList.add('hidden');
+  document.getElementById('podium-screen').classList.remove('hidden');
+
+  const cards = document.getElementById('podium-cards');
+  cards.innerHTML = fullRanking.slice(0, 3).map((m, i) => `
+    <div class="podium-card ${i === 0 ? 'first' : ''}">
+      <div style="font-size:1.5rem;">${i === 0 ? '🥇 1st' : i === 1 ? '🥈 2nd' : '🥉 3rd'}</div>
+      <div class="marble-preview" style="width:64px;height:64px;">
+        <img src="${getFlagUrl(m.country.c)}" onerror="this.onerror=null;this.src='${getFlagFallbackUri(m.country.c)}'">
+      </div>
+      <div style="font-weight:700; font-size:1.1rem;">${m.country.n}</div>
+    </div>
+  `).join('');
+}
+
+// Main Animation Loop
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  const timeSec = now * 0.001;
+  dynamicObstacles.forEach(obs => {
+    if (obs.type === 'hammer') {
+      obs.swingAngle = Math.sin(timeSec * 2.4 + obs.phase) * 0.85;
+      obs.mesh.rotation.z = obs.swingAngle;
+    } else if (obs.type === 'spinner') {
+      obs.mesh.rotation.y += dt * 3.2;
+    }
+  });
+
+  collectibles.forEach(item => {
+    if (!item.collected) {
+      item.mesh.rotation.y += dt * 2.8;
+    }
+  });
+
+  if (raceState === 'RACING') {
+    const rechargeRate = selectedDifficulty === 'easy' ? 30 : (selectedDifficulty === 'medium' ? 20 : 14);
+    turboEnergy = Math.min(100, turboEnergy + rechargeRate * dt);
+    updateLiveHudChips();
+
+    if (selectedMode === 'timetrial') {
+      timeTrialRemaining = Math.max(0, timeTrialRemaining - dt);
+      document.getElementById('hud-timer-chip').textContent = `⏱️ ${timeTrialRemaining.toFixed(1)}s`;
+      if (timeTrialRemaining <= 0) {
+        showPodium(true);
+      }
+    }
+
+    const diffSpeedMult = selectedDifficulty === 'easy' ? 0.88 : (selectedDifficulty === 'medium' ? 1.0 : 1.18);
+    const uScale = 1 / TRACK_LENGTH_MULTIPLIER;
+
+    marbles.forEach(m => {
+      if (m.finished) {
+        m.u = Math.min(m.u + 0.02 * uScale * dt, 0.998);
+        return;
+      }
+
+      const tangent = trackCurve.getTangentAt(Math.min(m.u, 0.995)).normalize();
+      const slopeBoost = Math.max(0, -tangent.y) * 0.045 * uScale;
+
+      trackDecorations.forEach(dec => {
+        if (dec.type === 'boost' && Math.abs(m.u - dec.u) < 0.008 * uScale) {
+          m.boostTimer = 0.55;
+          if (m.isPlayer) {
+            playBoostSound();
+            runScore += 25;
+          }
+        }
+      });
+
+      dynamicObstacles.forEach(obs => {
+        if (m.isPlayer && !obs.passedByPlayer && m.u > obs.u + 0.008 * uScale) {
+          obs.passedByPlayer = true;
+          runObstaclesCleared += 1;
+          runScore += 30;
+        }
+
+        if (Math.abs(m.u - obs.u) < 0.006 * uScale && m.stunTimer <= 0) {
+          let hit = false;
+          if (obs.type === 'barrier' || obs.type === 'spinner') {
+            if (m.laneIdx === obs.laneIdx && m.hopHeight < 0.85) hit = true;
+          } else if (obs.type === 'hammer') {
+            const hammerX = Math.sin(obs.swingAngle || 0) * 3.6;
+            if (Math.abs(m.lateralX - hammerX) < 1.25 && m.hopHeight < 1.1) hit = true;
+          }
+
+          if (hit) {
+            obs.passedByPlayer = true;
+            m.stunTimer = selectedDifficulty === 'easy' ? 0.30 : (selectedDifficulty === 'medium' ? 0.55 : 0.78);
+            m.hopVel = 3.2;
+            if (m.isPlayer) {
+              playBonkSound();
+              showHudCallout('💥 Bonk! Press ⬆️ JUMP or ◀ ▶ Steer!');
+            } else {
+              m.laneIdx = (m.laneIdx + 1) % 5;
+            }
+          }
+        }
+      });
+
+      if (m.isPlayer) {
+        collectibles.forEach(item => {
+          if (!item.collected && Math.abs(m.u - item.u) < 0.009 * uScale && m.laneIdx === item.laneIdx) {
+            const heightMatch = item.isHigh ? (m.hopHeight >= 0.65) : (m.hopHeight <= 1.2);
+            if (heightMatch) {
+              item.collected = true;
+              item.mesh.visible = false;
+              playCoinSound();
+              if (item.isStar) {
+                runStars += 1;
+                runScore += 100;
+                turboEnergy = Math.min(100, turboEnergy + 25);
+                showHudCallout('⭐ +100 Star Bonus!');
+              } else {
+                runCoins += 1;
+                runScore += 50;
+              }
+            }
+          }
+        });
+
+        if (selectedMode === 'timetrial') {
+          speedRings.forEach(ring => {
+            if (!ring.passed && Math.abs(m.u - ring.u) < 0.009 * uScale && m.laneIdx === ring.laneIdx) {
+              ring.passed = true;
+              ring.mesh.material.color.setHex(0x4ade80);
+              timeTrialRemaining += 4.0;
+              runScore += 150;
+              m.boostTimer = 0.75;
+              playBoostSound();
+              showHudCallout('⏱️ +4.0s Speed Ring!');
+            }
+          });
+        }
+      }
+
+      const player = marbles.find(p => p.isPlayer);
+      let aiRubberBand = 0;
+      if (!m.isPlayer && player) {
+        const diff = (player.u - m.u) * TRACK_LENGTH_MULTIPLIER;
+        const cap = selectedDifficulty === 'easy' ? 0.009 : 0.015;
+        aiRubberBand = Math.max(-0.012, Math.min(cap, diff * 0.25)) * uScale;
+      }
+
+      if (m.boostTimer > 0) m.boostTimer -= dt;
+      if (m.stunTimer > 0) m.stunTimer -= dt;
+
+      const activeBoost = m.boostTimer > 0 ? 0.042 * uScale : 0;
+      const stunPenalty = m.stunTimer > 0 ? 0.45 : 1.0;
+
+      m.speed = (m.baseSpeed * diffSpeedMult + slopeBoost + aiRubberBand + activeBoost) * stunPenalty;
+      m.u += m.speed * dt;
+
+      if (m.hopHeight > 0 || m.hopVel !== 0) {
+        m.hopHeight += m.hopVel * dt;
+        m.hopVel -= 16 * dt;
+        if (m.hopHeight <= 0) {
+          m.hopHeight = 0;
+          m.hopVel = 0;
+        }
+      }
+
+      if (m.u >= 0.96 && !m.finished) {
+        m.finished = true;
+        m.finishTime = performance.now();
+        finishOrder.push(m);
+        playTone(784, 'sine', 0.2);
+
+        if (finishOrder.length === 1) {
+          speakEnglish(`${m.country.n} finishes first!`);
+        }
+        if (finishOrder.length >= 3 || (player && player.finished && finishOrder.length >= 2)) {
+          setTimeout(() => showPodium(false), 900);
+        }
+      }
+    });
+
+    updateMarbleTransforms(dt);
+    updateLeaderboard();
+    drawProximityRadar();
+  } else if (raceState === 'COUNTDOWN') {
+    drawProximityRadar();
+  }
+
+  // Smooth 3D Camera Tracking
+  if (marbles.length > 0 && raceState !== 'IDLE') {
+    const targetMarble = marbles.find(m => m.isPlayer) || marbles[0];
+    const mPos = targetMarble.group.position;
+    const uLook = Math.min(targetMarble.u + (0.04 / TRACK_LENGTH_MULTIPLIER), 0.995);
+    const lookPt = trackCurve.getPointAt(uLook);
+
+    let desiredCamPos;
+    if (cameraMode === 0) {
+      desiredCamPos = new THREE.Vector3(mPos.x * 0.7, mPos.y + 5.2, mPos.z + 10.5);
+    } else if (cameraMode === 1) {
+      desiredCamPos = new THREE.Vector3(mPos.x + 11, mPos.y + 3.5, mPos.z + 6);
+    } else {
+      desiredCamPos = new THREE.Vector3(0, mPos.y + 16, mPos.z + 12);
+    }
+
+    camera.position.lerp(desiredCamPos, 0.08);
+    camera.lookAt(lookPt.x, lookPt.y + 0.5, lookPt.z);
+  } else {
+    const t = now * 0.0002;
+    const previewPt = trackCurve ? trackCurve.getPointAt(0.08) : new THREE.Vector3(0, 20, -120);
+    camera.position.set(previewPt.x + Math.sin(t) * 25, previewPt.y + 16, previewPt.z + 30 + Math.cos(t) * 15);
+    camera.lookAt(previewPt.x, previewPt.y, previewPt.z - 45);
+  }
+
+  renderer.render(scene, camera);
+}
+
+// Initialize App
+window.onload = function () {
+  loadSaveData();
+  updateStatsHeaderUI();
+  updateLevelDisplay();
+  renderDock();
+  renderGrid();
+  init3D();
+  animate(performance.now());
+};
+</script>
+</body>
+</html>
